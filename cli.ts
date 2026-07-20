@@ -184,6 +184,7 @@ USAGE:
 TARGETS:
   uncommitted                   working tree vs HEAD
   branch <name>                 merge-base of <name> vs HEAD
+  since <sha>                   <sha> vs HEAD (changes since a commit)
   commit <sha>                  <sha> vs its parent
   (no target)                   interactive prompt
 
@@ -236,6 +237,10 @@ function summarize(text: string, max = 72): string {
 function targetLabel(t: ResolvedDiffTarget): string {
 	if (t.type === "uncommitted") return "uncommitted";
 	if (t.type === "baseBranch") return `branch ${t.branch}`;
+	if (t.type === "baseCommit") {
+		const title = t.title ? ` ${t.title}` : "";
+		return `since ${t.sha.slice(0, 12)}${title}`;
+	}
 	const title = t.title ? ` ${t.title}` : "";
 	return `commit ${t.sha.slice(0, 12)}${title}`;
 }
@@ -615,7 +620,7 @@ async function runMain(targetTokens: string[], flags: MainFlags): Promise<number
 	if (targetTokens.length > 0) {
 		target = parseDiffTargetArgs(targetTokens.join(" "));
 		if (!target) {
-			console.error(`pi-diff: invalid target. Use uncommitted, branch <name>, or commit <sha>.`);
+			console.error(`pi-diff: invalid target. Use uncommitted, branch <name>, commit <sha>, or since <sha>.`);
 			return 1;
 		}
 		if (target.type === "uncommitted" && !(await hasWorkingTreeChanges(nodeExec, cwd))) {

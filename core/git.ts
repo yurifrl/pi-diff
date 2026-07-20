@@ -371,6 +371,20 @@ export async function resolveDiffTarget(exec: Exec, cwd: string, target: DiffTar
 		};
 	}
 
+	if (target.type === "baseCommit") {
+		const title = target.title ?? (await getCommitTitle(exec, target.sha, cwd)) ?? "Commit";
+		return {
+			type: "baseCommit",
+			sha: target.sha,
+			title,
+			label: `Since ${target.sha.slice(0, 7)} ${title}`.trim(),
+			subtitle: `Changes since commit ${target.sha.slice(0, 7)}`,
+			baseRev: target.sha,
+			headRev: hasHead ? "HEAD" : null,
+			hasHead,
+		};
+	}
+
 	const title = target.title ?? (await getCommitTitle(exec, target.sha, cwd)) ?? "Commit";
 	const baseRev = await getCommitParent(exec, target.sha, cwd);
 	return {

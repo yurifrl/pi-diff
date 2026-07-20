@@ -2,11 +2,12 @@ import type { Exec } from "./exec.js";
 import { getCurrentBranch, getDefaultBranchInfo, getLocalBranches, hasWorkingTreeChanges } from "./git.js";
 import type { DiffTarget } from "./types.js";
 
-export type DiffTargetPreset = "uncommitted" | "baseBranch" | "commit";
+export type DiffTargetPreset = "uncommitted" | "baseBranch" | "baseCommit" | "commit";
 
 export const TARGET_PRESETS: Array<{ value: DiffTargetPreset; label: string; description: string }> = [
 	{ value: "uncommitted", label: "Review uncommitted changes", description: "" },
 	{ value: "baseBranch", label: "Compare against a branch", description: "" },
+	{ value: "baseCommit", label: "Compare against a commit", description: "" },
 	{ value: "commit", label: "Review a commit", description: "" },
 ];
 
@@ -66,6 +67,14 @@ export function parseDiffTargetArgs(args: string | undefined): DiffTarget | null
 				return null;
 			}
 			return { type: "baseBranch", branch };
+		}
+		case "since": {
+			const sha = parts[1];
+			if (!sha) {
+				return null;
+			}
+			const title = parts.slice(2).join(" ") || undefined;
+			return { type: "baseCommit", sha, title };
 		}
 		case "commit": {
 			const sha = parts[1];

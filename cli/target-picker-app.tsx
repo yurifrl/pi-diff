@@ -16,7 +16,7 @@ type State =
 	| { kind: "loading" }
 	| { kind: "presets"; options: SimpleOption[] }
 	| { kind: "branches"; options: SimpleOption[]; presets: SimpleOption[] }
-	| { kind: "commits"; options: SimpleOption[]; presets: SimpleOption[] }
+	| { kind: "commits"; options: SimpleOption[]; presets: SimpleOption[]; mode: "review" | "compare" }
 	| { kind: "info"; message: string };
 
 export function TargetPickerApp({ exec, cwd, onDone }: TargetPickerProps): React.JSX.Element | null {
@@ -91,7 +91,7 @@ export function TargetPickerApp({ exec, cwd, onDone }: TargetPickerProps): React
 						});
 						return;
 					}
-					if (value === "commit") {
+					if (value === "commit" || value === "baseCommit") {
 						const commits = await getRecentCommits(exec, 20, cwd);
 						if (commits.length === 0) {
 							setState({ kind: "info", message: "No commits found." });
@@ -99,6 +99,7 @@ export function TargetPickerApp({ exec, cwd, onDone }: TargetPickerProps): React
 						}
 						setState({
 							kind: "commits",
+							mode: value === "baseCommit" ? "compare" : "review",
 							options: commits.map((c) => ({
 								label: `${c.sha.slice(0, 7)} ${c.title}`.trim(),
 								value: `${c.sha}\u0000${c.title}`,
@@ -126,14 +127,19 @@ export function TargetPickerApp({ exec, cwd, onDone }: TargetPickerProps): React
 
 	if (state.kind === "commits") {
 		const presets = state.presets;
+		const mode = state.mode;
 		return (
 			<SimpleSelect
-				title="Select a commit to review"
+				title={mode === "compare" ? "Select a commit to compare against" : "Select a commit to review"}
 				options={state.options}
 				onCancel={() => setState({ kind: "presets", options: presets })}
 				onSelect={(value) => {
 					const [sha, title] = value.split("\u0000");
-					finish({ type: "commit", sha: sha!, title: title || undefined });
+					if (mode === "compare") {
+						finish({ type: "baseCommit", sha: sha!, title: title || undefined });
+					} else {
+						finish({ type: "commit", sha: sha!, title: title || undefined });
+					}
 				}}
 			/>
 		);

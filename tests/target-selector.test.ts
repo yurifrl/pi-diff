@@ -10,6 +10,11 @@ describe("parseDiffTargetArgs", () => {
 			sha: "abc123",
 			title: "Fix thing",
 		});
+		expect(parseDiffTargetArgs("since abc123 Fix thing")).toEqual({
+			type: "baseCommit",
+			sha: "abc123",
+			title: "Fix thing",
+		});
 	});
 });
 
@@ -39,6 +44,7 @@ describe("resolveDiffTargetFromArgs", () => {
 		expect(labelsSeen).toEqual([
 			"Review uncommitted changes",
 			"Compare against a branch",
+			"Compare against a commit",
 			"Review a commit",
 		]);
 	});
@@ -74,7 +80,7 @@ describe("resolveDiffTargetFromArgs", () => {
 		} as any;
 
 		await expect(resolveDiffTargetFromArgs(pi, ctx, "")).resolves.toBeNull();
-		expect(labelsSeen).toEqual(["Compare against a branch", "Review a commit"]);
+		expect(labelsSeen).toEqual(["Compare against a branch", "Compare against a commit", "Review a commit"]);
 	});
 
 	test("selects a branch interactively", async () => {
@@ -169,7 +175,7 @@ describe("resolveDiffTargetFromArgs", () => {
 
 		await expect(resolveDiffTargetFromArgs(pi, ctx, "wat")).resolves.toBeNull();
 		expect(notifications).toContainEqual({
-			message: "Invalid diff target. Use uncommitted, branch <name>, or commit <sha>.",
+			message: "Invalid diff target. Use uncommitted, branch <name>, commit <sha>, or since <sha>.",
 			level: "error",
 		});
 	});

@@ -39,18 +39,20 @@ async function showBranchSelector(exec: Exec, ctx: ExtensionContext): Promise<Di
 	return { type: "baseBranch", branch: sorted[index]! };
 }
 
-async function showCommitSelector(exec: Exec, ctx: ExtensionContext): Promise<DiffTarget | null> {
+async function showCommitSelector(exec: Exec, ctx: ExtensionContext, mode: "review" | "compare"): Promise<DiffTarget | null> {
 	const commits = await getRecentCommits(exec, 20, ctx.cwd);
 	if (commits.length === 0) {
 		ctx.ui.notify("No commits found", "error");
 		return null;
 	}
 	const labels = commits.map((commit) => `${commit.sha.slice(0, 7)} ${commit.title}`.trim());
-	const selection = await ctx.ui.select("Select a commit to review", labels);
+	const prompt = mode === "compare" ? "Select a commit to compare against" : "Select a commit to review";
+	const selection = await ctx.ui.select(prompt, labels);
 	if (selection === undefined) return null;
 	const index = labels.indexOf(selection);
 	if (index < 0) return null;
-	return { type: "commit", sha: commits[index]!.sha, title: commits[index]!.title };
+	const { sha, title } = commits[index]!;
+	return mode === "compare" ? { type: "baseCommit", sha, title } : { type: "commit", sha, title };
 }
 
 export async function showTargetSelector(piOrExec: ExtensionAPI | Exec, ctx: ExtensionContext): Promise<DiffTarget | null> {
@@ -72,8 +74,13 @@ export async function showTargetSelector(piOrExec: ExtensionAPI | Exec, ctx: Ext
 				if (target) return target;
 				break;
 			}
+			case "baseCommit": {
+				const target = await showCommitSelector(exec, ctx, "compare");
+				if (target) return target;
+				break;
+			}
 			case "commit": {
-				const target = await showCommitSelector(exec, ctx);
+				const target = await showCommitSelector(exec, ctx, "review");
 				if (target) return target;
 				break;
 			}
@@ -93,7 +100,7 @@ export async function resolveDiffTargetFromArgs(piOrExec: ExtensionAPI | Exec, c
 		return parsed;
 	}
 	if (trimmed.length > 0) {
-		ctx.ui.notify("Invalid diff target. Use uncommitted, branch <name>, or commit <sha>.", "error");
+		ctx.ui.notify("Invalid diff target. Use uncommitted, branch <name>, commit <sha>, or since <sha>.", "error");
 		return null;
 	}
 	return await showTargetSelector(exec, ctx);

@@ -1,6 +1,7 @@
 export type DiffTarget =
 	| { type: "uncommitted" }
 	| { type: "baseBranch"; branch: string }
+	| { type: "baseCommit"; sha: string; title?: string }
 	| { type: "commit"; sha: string; title?: string };
 
 export type DiffViewMode = "unified" | "split";
